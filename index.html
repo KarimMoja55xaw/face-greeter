@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Face Greeter</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self';script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net;style-src 'self' 'unsafe-inline' https://fonts.googleapis.com;font-src https://fonts.gstatic.com;img-src 'self' data: blob:;media-src 'self' blob: data:;connect-src 'self' https://cdn.jsdelivr.net https://qcuasggbchjbvrbdcenh.supabase.co;object-src 'none';base-uri 'none';form-action 'none'">
+<link rel="apple-touch-icon" id="ico">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Face Greeter"><meta name="theme-color" content="#0a2f6e">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#071737);--ink:light-dark(#0b1f45,#eef4ff);--soft:light-dark(#4a5a7c,#a9bbdf);--line:light-dark(#cfd9ea,#24407a);--field:light-dark(#ffffff,#0d2552);--door:#1a63c7;--deep:#0a2f6e;--pink:#d81b72;--pinkink:light-dark(#b3115b,#ff8abb)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 'Readex Pro',system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:Lalezar,'Readex Pro',system-ui,sans-serif;font-weight:400;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:30px}h2{font-size:34px}p{margin:0;max-width:65ch}
+.in{max-width:1180px;margin:auto;padding:0 16px}
+button,.btn{font:600 16px/1.2 'Readex Pro',system-ui,sans-serif;min-height:44px;padding:10px 18px;border:2px solid var(--door);border-radius:12px;background:var(--field);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px}
+button.go,.btn.go{background:var(--pink);border-color:var(--pink);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+:focus-visible,.btn:focus-within{outline:3px solid var(--pink);outline-offset:2px}
+input:not([type=file],[type=checkbox],[type=range]),select{font:16px/1.3 'Readex Pro',system-ui,sans-serif;min-height:44px;width:100%;padding:8px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--field);color:var(--ink)}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0}
+label{display:block;font-size:14px;font-weight:500;color:var(--soft)}label.btn{color:var(--ink);font-size:16px;font-weight:600;position:relative}label.btn.go{color:#fff}
+.seg{display:inline-flex;border:2px solid var(--door);border-radius:12px;overflow:hidden}
+.seg button{border:0;border-radius:0;min-width:92px}.seg [aria-pressed=true]{background:var(--door);color:#fff}
+.small{font-size:14px;color:var(--soft)}.err{color:var(--pinkink);font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;padding-block:12px}
+nav a{display:inline-flex;align-items:center;min-height:44px;padding:0 14px;color:var(--ink);text-decoration:none;font-weight:600;border-bottom:4px solid transparent}
+nav a[aria-current]{border-color:var(--pink)}
+</style>
+<header hidden><div class="in"><h1>Face Greeter</h1><nav aria-label="Pages"><a href="#greeter" id="navG">Greeter</a><a href="#manager" id="navM">Manager</a></nav></div></header>
+
+<main id="viewG" hidden>
+<style>
+#viewG .in{display:grid;gap:20px 48px;padding-block:4px 40px;justify-items:center}
+#stage{position:relative;width:min(100%,460px);height:clamp(380px,62svh,620px);border-radius:50% 50% 0 0/26% 26% 0 0;overflow:hidden;background:#04112b;box-shadow:0 0 0 10px light-dark(#e9edf4,#12306a),0 0 0 13px var(--door)}
+#stage video,#stage canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#stage video.flip{transform:scaleX(-1)}
+.leaf{position:absolute;inset-block:0;width:50%;background:var(--door);transition:transform .7s cubic-bezier(.7,0,.2,1)}
+.leaf svg{width:100%;height:100%;display:block}
+.leaf.l{left:0;box-shadow:inset -2px 0 0 var(--deep)}.leaf.r{right:0;transform:scaleX(-1);box-shadow:inset -2px 0 0 var(--deep)}
+.open .leaf.l{transform:translateX(-101%)}.open .leaf.r{transform:translateX(101%) scaleX(-1)}
+#start{position:absolute;left:50%;bottom:17%;transform:translateX(-50%);min-width:180px;min-height:64px;font-size:22px;box-shadow:0 6px 0 #8d0f4a}
+#side{width:min(100%,460px);display:grid;gap:14px;align-content:center}
+#said{font-size:clamp(34px,7vw,52px);min-height:1.1em;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+#bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden}#bar i{display:block;height:100%;width:0;background:var(--door)}
+@media(min-width:860px){#viewG .in{grid-template-columns:460px minmax(0,1fr);justify-items:start}}
+</style>
+<div class="in">
+  <div id="stage">
+    <video id="cam" playsinline muted autoplay></video><canvas id="over"></canvas>
+    <div class="leaf l"><svg viewBox="0 0 230 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+    <div class="leaf r"><svg viewBox="0 0 230 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"></svg></div>
+    <button id="start" class="go" disabled>Start</button>
+  </div>
+  <div id="side">
+    <p id="said" class="big" aria-live="polite">3aslema</p>
+    <p id="stat">Getting the face reader ready.</p>
+    <div id="bar"><i></i></div>
+    <div class="row" id="ctl" hidden><button id="flip">Flip camera</button><button id="stop">Stop</button></div>
+    <div class="row"><div class="seg" role="group" aria-label="Voice" data-g><button data-v="w">Woman</button><button data-v="m">Man</button></div><button id="try1">Test voice</button></div>
+    <p class="small" data-vinfo></p>
+  </div>
+</div>
+</main>
+
+<main id="viewM" hidden>
+<style>
+#now{background:var(--deep);color:#fff;padding-block:28px 24px}
+#nowSay{font-size:clamp(36px,7vw,60px);margin-block:4px 14px;overflow-wrap:anywhere}
+#now p{color:#cfe0ff}#now button{background:#fff;color:#0b1f45;border-color:#fff}
+#day{position:relative;margin-top:24px;padding-bottom:26px}
+#day .lane{position:relative;height:12px;margin-bottom:4px;background:#ffffff1c;border-radius:6px}
+#day .lane i{position:absolute;top:0;height:100%;background:#6fb0ff;border-radius:6px}#day .lane.hit i{background:#ff6fae}
+#day b{position:absolute;top:-6px;bottom:22px;width:3px;margin-left:-1px;background:#fff;border-radius:2px}
+#day span{position:absolute;bottom:0;font-size:13px;color:#cfe0ff;transform:translateX(-50%)}#day span:first-of-type{transform:none}#day span:last-of-type{transform:translateX(-100%)}
+</style>
+<section id="now"><div class="in">
+  <p>Right now it says</p><div id="nowSay" class="big">…</div>
+  <button id="nowPlay">Play it</button>
+  <div id="day" aria-hidden="true"></div>
+</div></section>
+
+<style>
+.sec{padding-block:36px;display:grid;gap:18px}
+#cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px}
+.card{display:grid;grid-template-columns:72px minmax(0,1fr);gap:12px;padding:14px;border:1.5px solid var(--line);border-radius:16px;align-items:start}
+.card img{width:72px;height:88px;object-fit:cover;border-radius:36px 36px 8px 8px;background:var(--line)}
+.card .f{display:grid;gap:8px}.card .row{grid-column:1/-1}
+#add{display:grid;gap:12px;padding:18px;border-radius:16px;border:2.5px dashed var(--door)}
+#add.over{background:light-dark(#e2eeff,#12306a)}
+#add .g{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:12px;align-items:end}
+#picks{display:flex;flex-wrap:wrap;gap:8px}#picks img{width:56px;height:56px;object-fit:cover;border-radius:10px}
+</style>
+<div class="in">
+<section class="sec"><h2>People</h2>
+  <form id="add">
+    <div class="g">
+      <label for="pn">Name<input id="pn" autocomplete="off" placeholder="Ahmed" maxlength="40"></label>
+      <label for="ps">How the voice reads it<input id="ps" dir="rtl" lang="ar" autocomplete="off" placeholder="أحمد" maxlength="40"></label>
+      <label class="btn" for="pf">Choose pictures<input id="pf" type="file" accept="image/*" multiple></label>
+      <button class="go" id="pgo">Add person</button>
+    </div>
+    <div id="picks"></div>
+    <p id="pmsg" class="small" role="status">Drop 3 to 5 clear face pictures here, with only that person in them. Only add people who said yes.</p>
+  </form>
+  <div id="cards"></div>
+</section>
+
+<style>
+#lines{display:grid;gap:14px}
+.ln{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,2fr) 142px 142px minmax(0,1.2fr);gap:10px;padding:14px;border:1.5px solid var(--line);border-radius:16px;align-items:end}
+.ln .row{grid-column:1/-1}.ln.off{opacity:.6}
+@media(max-width:860px){.ln{grid-template-columns:repeat(2,minmax(0,1fr))}.ln .w{grid-column:1/-1}}
+.chk{display:inline-flex;align-items:center;gap:8px;min-height:44px;color:var(--ink);font-size:16px}.chk input{width:22px;height:22px;accent-color:var(--pink)}
+</style>
+<section class="sec"><h2>Lines and hours</h2>
+  <p class="small">Write <b>{name}</b> where the name goes. You can type 3, 5, 7 and 9. The second box is what the voice really reads.</p>
+  <div id="lines"></div>
+  <div><button id="addLine">Add a line</button></div>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:18px;align-items:end}
+#clips{display:grid;gap:10px;margin-top:14px}
+.cl{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 14px;border:1.5px solid var(--line);border-radius:12px}
+.cl bdi{flex:1 1 200px;font-size:20px}
+summary{min-height:44px;display:flex;align-items:center;font-weight:600;cursor:pointer}summary::before{content:'+';font-size:24px;margin-right:10px;color:var(--pinkink)}details[open] summary::before{content:'–'}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--deep);color:#fff;padding:12px 18px;border-radius:12px;max-width:calc(100vw - 32px);box-shadow:0 0 0 2px #fff}
+</style>
+<section class="sec"><h2>Voice</h2>
+  <div class="row"><div class="seg" role="group" aria-label="Voice" data-g><button data-v="w">Woman</button><button data-v="m">Man</button></div><button id="try2">Test voice</button></div>
+  <p class="small" data-vinfo></p>
+  <div class="two">
+    <label for="vsel">Which voice on this device<select id="vsel"></select></label>
+    <label for="rate">Speed<input id="rate" type="range" min=".7" max="1.3" step=".05" value=".95" style="width:100%;height:44px;accent-color:var(--pink)"></label>
+  </div>
+  <details id="real"><summary>Use a real Tunisian voice file</summary>
+    <p class="small">Copy the words, make an MP3 with a Tunisian voice, then add it here. It plays on every device instead of the robot. Files are kept separately for Woman and Man.</p>
+    <div id="clips"></div>
+  </details>
+</section>
+
+<section class="sec"><h2>Rules</h2>
+  <div class="two">
+    <label for="again">Greet the same person again after<select id="again"><option value="20">20 seconds</option><option value="120">2 minutes</option><option value="600">10 minutes</option><option value="3600">1 hour</option></select></label>
+    <label for="strict">Face check<select id="strict"><option value="r">Easy, fewer misses</option><option value="n">Normal</option><option value="s">Strict, fewer mix-ups</option></select></label>
+    <label class="chk" for="strangers"><input type="checkbox" id="strangers">Greet strangers too</label>
+  </div>
+  <p class="small">Your pictures are not kept. Only a small face crop and the face numbers are saved, locked with your secret code.</p>
+  <div><button id="leave">Forget the code on this device</button></div>
+</section>
+</div>
+</main>
+<main id="gate" hidden>
+<style>
+#gate{min-height:100svh;background:var(--deep);color:#fff;display:grid;place-items:center;padding:24px 16px}
+#gate form{width:min(100%,440px);display:grid;gap:14px}#gate h1{font-size:46px}#gate p{color:#dbe8ff}#gate label{color:#dbe8ff}
+#gate .seg{border-color:#fff}#gate .seg button{flex:1;background:transparent;color:#fff}#gate .seg [aria-pressed=true]{background:#fff;color:#0b1f45}
+#gate .err{color:#ffb3d3}
+</style>
+<form id="gf">
+  <h1>Face Greeter</h1>
+  <div class="seg" role="group" aria-label="Code"><button type="button" id="gNew">New code</button><button type="button" id="gOld">I have a code</button></div>
+  <p id="gHelp"></p>
+  <label for="code">Secret code<input id="code" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" maxlength="80"></label>
+  <div class="row"><button class="go" id="gGo">Open</button><button type="button" id="gCopy">Copy code</button></div>
+  <p id="gMsg" role="status"></p>
+</form>
+</main>
+<div id="toast" role="alert" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/dist/face-api.js" integrity="sha384-M5nePoB6/w/a9JhtegEibSLGiJy/+QMZZMfvcxjWVCQW/HPwrQ7i21V/Px/8AyVA" crossorigin="anonymous"></script>
+<script>
+{
+const $=i=>document.getElementById(i), all=(q,r=document)=>[...r.querySelectorAll(q)];
+const store={get(k,d){try{return localStorage.getItem('fg.'+k)??d}catch{return d}},set(k,v){try{localStorage.setItem('fg.'+k,v)}catch{}}};
+const el=(t,p={},...kids)=>{const e=document.createElement(t);for(const k in p)k.includes('-')||k==='for'||k==='dir'?e.setAttribute(k,p[k]):e[k]=p[k];e.append(...kids);return e};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+let toastT;const toast=m=>{$('toast').textContent=m;$('toast').hidden=false;clearTimeout(toastT);toastT=setTimeout(()=>$('toast').hidden=true,6000)};
+
+/* ---------- Data: one document per person, line and voice file ---------- */
+const S={people:new Map(),lines:new Map(),clips:new Map(),settings:new Map()};
+const cfg=()=>({gender:'w',again:120,strict:'n',strangers:true,...S.settings.get('main')});
+let dbState='wait';
+const API='https://qcuasggbchjbvrbdcenh.supabase.co/rest/v1/rpc/',KEY='sb_publishable_ghK57ult9rs92ojWbbGxag_4kAVzaYO',te=new TextEncoder(),td=new TextDecoder();
+const b64=b=>{let s='';b=new Uint8Array(b);for(let i=0;i<b.length;i+=8192)s+=String.fromCharCode(...b.subarray(i,i+8192));return btoa(s)},ub=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let V=null,since=0,chain=Promise.resolve(),pulling=null;const mine={};
+async function rpc(f,a){const r=await fetch(API+f,{method:'POST',headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(a)});if(!r.ok){const e=await r.json().catch(()=>({}));throw Object.assign(Error(e.message||r.status),{hint:e.message||''})}return r.status===204?null:r.json()}
+async function derive(code){
+  const m=await crypto.subtle.importKey('raw',te.encode(code.normalize('NFKC').trim().toLowerCase()),'PBKDF2',false,['deriveBits']);
+  const d=new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-512',salt:te.encode('face-greeter/v1'),iterations:400000},m,512));
+  return{id:[...d.subarray(32)].map(x=>x.toString(16).padStart(2,'0')).join(''),key:await crypto.subtle.importKey('raw',d.subarray(0,32),'AES-GCM',false,['encrypt','decrypt'])};
+}
+const lockUp=async(k,o)=>{const iv=crypto.getRandomValues(new Uint8Array(12)),c=await crypto.subtle.encrypt({name:'AES-GCM',iv,additionalData:te.encode(k)},V.key,te.encode(JSON.stringify(o)));return b64(iv)+'.'+b64(c)};
+const unlock=async(k,s)=>{const[i,c]=s.split('.');return JSON.parse(td.decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:ub(i),additionalData:te.encode(k)},V.key,ub(c))))};
+function put(kind,id,data){
+  if(dbState==='wait')return toast('Still opening your saved list. Try again in a second.'),Promise.resolve(false);
+  const k=kind+':'+id,old=S[kind].get(id);data?S[kind].set(id,data):S[kind].delete(id);mine[k]=(mine[k]||0)+1;render();
+  return chain=chain.then(async()=>{try{await rpc('fg_push',{v:V.id,k,b:data?await lockUp(k,data):null});return true}
+    catch(e){if(mine[k]===1){old?S[kind].set(id,old):S[kind].delete(id);render()}toast(/full/.test(e.hint)?'Storage is full. Delete something first.':'That did not save. Check the internet and try again.');return false}
+    finally{mine[k]--}});
+}
+function pull(){return pulling??=(async()=>{try{
+  const v=V,rows=await rpc('fg_pull',{v:v.id,after:since});if(v!==V)return true;let n=0;
+  for(const r of rows){since=Math.max(since,r.rev);if(mine[r.k])continue;const i=r.k.indexOf(':'),kind=r.k.slice(0,i),id=r.k.slice(i+1);if(!S[kind])continue;
+    if(r.b===null)S[kind].delete(id);else try{S[kind].set(id,await unlock(r.k,r.b))}catch{}n++}
+  const first=dbState!=='ok';dbState='ok';if(n||first)render();return true}catch(e){return false}finally{pulling=null}})()}
+/* The unlocked key stays in this browser only, in a form that cannot be read back out. */
+const idb=(mode,fn)=>new Promise((ok,no)=>{const q=indexedDB.open('face-greeter',1);q.onupgradeneeded=()=>q.result.createObjectStore('k');q.onerror=()=>no(q.error);q.onsuccess=()=>{const t=q.result.transaction('k',mode),x=fn(t.objectStore('k'));t.oncomplete=()=>{ok(x.result);q.result.close()};t.onerror=()=>no(t.error)}});
+const STARTER={morning:{text:'Sbe7 el 5ir {name}',say:'صباح الخير {name}',from:'06:00',to:'12:00',who:'all',on:true},afternoon:{text:'3aslema {name}',say:'عسلامة {name}',from:'12:00',to:'18:00',who:'all',on:true},evening:{text:'Win 3la 5ir {name}',say:'وين على خير {name}',from:'18:00',to:'06:00',who:'all',on:true},stranger:{text:'3aslema',say:'عسلامة',from:'00:00',to:'00:00',who:'x',on:true}};
+const WL='jasmin zitoun bhar chams qamar warda kaskrout harissa mechmoum brik carthage sousse djerba tozeur bizerte sahara medina nakhla yasmine couscous fanous gargoulette safsaf zarbia chechia darbouka louz romman teffeh dalia'.split(' ');
+const rnd=n=>{const a=new Uint32Array(1);do crypto.getRandomValues(a);while(a[0]>=4294967296-4294967296%n);return a[0]%n};
+const makeCode=()=>[0,1,2,3].map(()=>WL[rnd(WL.length)]+(rnd(90)+10)).join('-');
+let fresh=true;
+function gateMode(n){fresh=n;$('gNew').setAttribute('aria-pressed',n);$('gOld').setAttribute('aria-pressed',!n);$('code').value=n?makeCode():'';$('gCopy').hidden=!n;$('gMsg').textContent='';
+  $('gHelp').textContent=n?'This code opens your faces and lines on every device. Copy it and keep it somewhere safe. Nobody can get it back for you.':'Type the same code you use on your other device.'}
+$('gNew').onclick=()=>gateMode(true);$('gOld').onclick=()=>gateMode(false);
+$('gCopy').onclick=async()=>{try{await navigator.clipboard.writeText($('code').value);$('gCopy').textContent='Copied'}catch{$('code').select();$('gMsg').textContent='Hold the code and choose Copy.'}};
+$('gf').onsubmit=async e=>{
+  e.preventDefault();const m=$('gMsg'),c=$('code').value.trim(),bad=t=>{m.className='err';m.textContent=t};m.className='';
+  if(c.length<14)return bad('Make it at least 14 letters and numbers.');
+  $('gGo').disabled=true;m.textContent='Opening.';
+  try{const v=await derive(c),has=await rpc('fg_has',{v:v.id});
+    if(!fresh&&!has)return bad('Nothing is saved with that code. Check every letter.');
+    if(fresh&&!has)await rpc('fg_new',{v:v.id});
+    V=v;since=0;try{await idb('readwrite',s=>s.put(v,'v'))}catch{}
+    await enter();if(!has)for(const k in STARTER)put('lines',k,STARTER[k]);$('code').value='';
+  }catch(x){console.error(x);bad(/full/.test(x.hint)?'No room for a new code. Use the one you already made.':'Could not open it. Check the internet and try again.')}
+  finally{$('gGo').disabled=false}
+};
+async function enter(){$('gate').hidden=true;document.querySelector('header').hidden=false;show();render();
+  if(!await pull())toast('Could not open your saved list. Check the internet. Trying again.')}
+$('leave').onclick=function(){if(!this.dataset.sure){this.dataset.sure=1;this.textContent='Tap again. You need the code to get back in.';setTimeout(()=>{delete this.dataset.sure;this.textContent='Forget the code on this device'},4000);return}
+  idb('readwrite',s=>s.delete('v')).catch(()=>{}).then(()=>location.reload())};
+async function openDb(){
+  let v=null;try{v=await idb('readonly',s=>s.get('v'))}catch{}
+  if(v?.key){V=v;await enter()}else{gateMode(innerWidth>860);$('gate').hidden=false}
+}
+setInterval(()=>{if(V&&!document.hidden)pull()},8000);document.addEventListener('visibilitychange',()=>{if(V&&!document.hidden)pull()});
+
+/* ---------- Tunisian typed with numbers, turned into Arabic letters ---------- */
+const WORDS={win:'وين','3la':'على','5ir':'خير',khir:'خير',el:'ال',il:'ال',sbe7:'صباح',sba7:'صباح',sbeh:'صباح',msa:'مساء',mse:'مساء','3aslema':'عسلامة',aslema:'عسلامة','3asslema':'عسلامة',tesba7:'تصبح',tisba7:'تصبح',mar7be:'مرحبا',mar7ba:'مرحبا',marhba:'مرحبا',bik:'بيك',bikom:'بيكم',labes:'لاباس',labess:'لاباس','lebes':'لاباس',chneya:'شنية','a7welek':'أحوالك',a7walek:'أحوالك',bslema:'بالسلامة',beslema:'بالسلامة',nharek:'نهارك',zin:'زين',ya:'يا',w:'و',ou:'و',sa7a:'صحة',sahbi:'صاحبي','sa7bi':'صاحبي',khouya:'خويا','5ouya':'خويا',lila:'ليلة',sa3ida:'سعيدة',ahmed:'أحمد',mohamed:'محمد',mohammed:'محمد',ali:'علي',amine:'أمين',yassine:'ياسين',youssef:'يوسف',sami:'سامي',samir:'سمير',karim:'كريم',fatma:'فاطمة',mariem:'مريم',maryem:'مريم',ines:'إيناس',sarra:'سارة',sara:'سارة',nour:'نور',salma:'سلمى',rim:'ريم',aziz:'عزيز',omar:'عمر',khaled:'خالد',hedi:'الهادي'};
+const DI={ch:'ش',sh:'ش',kh:'خ',gh:'غ',th:'ث',dh:'ذ',ou:'و',oo:'و',ee:'ي'},CH={a:'ا',b:'ب',c:'ك',d:'د',e:'',f:'ف',g:'ق',h:'ه',i:'ي',j:'ج',k:'ك',l:'ل',m:'م',n:'ن',o:'و',p:'ب',q:'ق',r:'ر',s:'س',t:'ت',u:'و',v:'ف',w:'و',x:'كس',y:'ي',z:'ز',2:'ء',3:'ع',5:'خ',6:'ط',7:'ح',8:'غ',9:'ق'};
+function word(w){
+  const k=w.toLowerCase();if(WORDS[k])return WORDS[k];if(/^\d+$/.test(k)&&k.length>1)return w;
+  let o='',i=0;
+  while(i<k.length){const two=DI[k.slice(i,i+2)];if(two){o+=two;i+=2;continue}
+    const c=k[i];if(c===k[i-1]&&/[a-z]/.test(c)){i++;continue}
+    o+=i===0&&c==='a'?'أ':i===0&&(c==='e'||c==='i')?'إ':i===k.length-1&&c==='e'?'ة':CH[c]??c;i++}
+  return o;
+}
+const toArabic=t=>t.split(/(\{name\}|[^\p{L}\p{N}]+)/u).map(x=>!x||x==='{name}'||/[^a-z0-9]/i.test(x)?x:word(x)).join('').replace(/(^|\s)ال\s+/g,'$1ال').replaceAll('?','؟').replaceAll(',','،');
+const fill=(t,n)=>t.replaceAll('{name}',n||'').replace(/\s+/g,' ').trim();
+const words=(l,p)=>({text:fill(l.text,p?.name),ar:fill(l.say||toArabic(l.text),p?p.say||toArabic(p.name):'')});
+
+/* ---------- Which line belongs to this hour ---------- */
+const mins=t=>{const[a,b]=(t||'0:0').split(':');return a*60+ +b};
+const on=(l,m)=>{const a=mins(l.from),b=mins(l.to);return l.on!==false&&(a===b||(a<b?m>=a&&m<b:m>=a||m<b))};
+function lineFor(pid,when=new Date()){
+  const m=when.getHours()*60+when.getMinutes(), L=[...S.lines].map(([id,l])=>({id,...l})).filter(l=>l.text&&on(l,m));
+  const own=L.filter(l=>l.who===pid), set=own.length||pid==='x'?own:L.filter(l=>l.who==='all');
+  return set[Math.floor(Math.random()*set.length)];
+}
+
+/* ---------- Voice ---------- */
+const synth=window.speechSynthesis;let ac=null;
+const FEM=/female|reem|hoda|la[iy]la|leila|mar[iy]a[mn]|salma|zariyah|fatima|amina|rana|sana\b|noura|iman|aysha|amal|amany|mouna/i,MAL=/male|hedi|naayf|ma[gj]ed|tari[kq]|hamed|shakir|hamdan|\bali\b|ismael|bassel|taim|fahed|rami|omar|jamal|abdullah|moaz|saleh/i;
+const sex=v=>FEM.test(v.name)?'w':MAL.test(v.name)?'m':'';
+const arab=()=>(synth?.getVoices()||[]).filter(v=>/^ar\b/i.test(v.lang.replace('_','-')));
+const tn=v=>/ar[-_]TN/i.test(v.lang);
+function choose(){
+  const g=cfg().gender,A=arab(),saved=store.get('voice.'+g,'auto');
+  if(saved[0]==='d'){const v=A.find(v=>'d:'+v.voiceURI===saved);if(v)return{v}}
+  const mine=A.filter(v=>sex(v)===g),v=mine.find(tn)||mine.find(v=>/natural|enhanced|premium/i.test(v.name))||mine[0];
+  if(v)return{v};
+  if(A.length)return{v:A[0],pitch:sex(A[0])&&sex(A[0])!==g?(g==='w'?1.45:.6):1,bent:1};
+  return null;
+}
+function voiceInfo(){
+  const c=choose(),g=cfg().gender==='w'?'woman':'man';
+  return !c?'This device has no Arabic voice. Open the page in Microsoft Edge, or add voice files on the Manager page.'
+    :c.bent?'This device has no Arabic '+g+' voice, so '+c.v.name+' is changed to sound closer. Voice files fix this.'
+    :tn(c.v)?'Using '+c.v.name+', a real Tunisian voice.':'Using '+c.v.name+'. It speaks clear Arabic, not true Tunisian.';
+}
+function wake(){try{ac??=new(window.AudioContext||window.webkitAudioContext)();ac.resume();if(synth&&!wake.done){wake.done=1;const u=new SpeechSynthesisUtterance(' ');u.volume=0;synth.speak(u)}}catch{}}
+async function playClip(c){
+  const raw=atob(c.b64),b=new Uint8Array(raw.length);for(let i=0;i<raw.length;i++)b[i]=raw.charCodeAt(i);
+  const buf=await ac.decodeAudioData(b.buffer),s=ac.createBufferSource();s.buffer=buf;s.connect(ac.destination);
+  await new Promise(r=>{s.onended=r;s.start();setTimeout(r,buf.duration*1000+800)});
+}
+const clipId=(l,p,g=cfg().gender)=>l+'_'+p+'_'+g;
+function viaDevice({v,pitch=1},ar){return new Promise(r=>{
+  const u=new SpeechSynthesisUtterance(ar);u.voice=v;u.lang=v.lang;u.pitch=pitch;u.rate=+$('rate').value;u.onend=u.onerror=()=>r();speakNow=u;synth.speak(u);setTimeout(r,12000)})}
+let speakNow;
+async function speak(ar,clip){
+  wake();
+  if(clip&&ac)try{return await playClip(clip)}catch{}
+  const c=choose();if(!c)return toast('This device has no Arabic voice.');
+  return viaDevice(c,ar);
+}
+const queue=[];let talking=false;
+async function greet(pid){
+  const l=lineFor(pid),p=S.people.get(pid);if(!l)return false;
+  const w=words(l,p);queue.push([w,S.clips.get(clipId(l.id,pid))]);if(queue.length>4)queue.shift();
+  if(talking)return true;talking=true;
+  while(queue.length){const[q,c]=queue.shift();$('said').textContent=q.text;await speak(q.ar,c)}
+  talking=false;return true;
+}
+const sample=()=>{const p=[...S.people][0],l=lineFor(p?p[0]:'all')||{id:'-',text:'3aslema {name}'};return{p:p?.[1]||{name:'Ahmed'},pid:p?.[0]||'-',l}};
+const test=()=>{const{p,pid,l}=sample();speak(words(l,p).ar,S.clips.get(clipId(l.id,pid)))};
+
+/* ---------- Face reader ---------- */
+const SIZE=7.1e6;let got=0,ready=false,dead=false;
+async function myFetch(u){
+  const r=await fetch(u);if(!r.ok)throw Error(u+' '+r.status);if(!r.body)return r;
+  const rd=r.body.getReader(),parts=[];for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('bar').firstChild.style.width=Math.min(100,got/SIZE*100)+'%'}
+  return new Response(new Blob(parts));
+}
+const N=()=>faceapi.nets,MODELS='https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15/model';
+async function loadFaces(){
+  try{
+    faceapi.env.monkeyPatch({fetch:myFetch,createCanvasElement:()=>document.createElement('canvas'),createImageElement:()=>document.createElement('img'),createVideoElement:()=>document.createElement('video')});
+    for(const b of['webgl','cpu'])try{if(await faceapi.tf.setBackend(b)){await faceapi.tf.ready();break}}catch{}
+    await Promise.all([N().tinyFaceDetector.loadFromUri(MODELS),N().faceLandmark68Net.loadFromUri(MODELS),N().faceRecognitionNet.loadFromUri(MODELS)]);
+    const c=el('canvas',{width:160,height:160});c.getContext('2d').fillRect(0,0,160,160);
+    await read(c,160);await N().faceRecognitionNet.computeFaceDescriptor(c);
+    ready=true;$('start').disabled=false;$('bar').hidden=true;$('stat').textContent='Tap Start, then point it at someone.';
+  }catch(e){dead=true;console.error(e);$('bar').hidden=true;$('stat').className='err';$('stat').textContent='The face reader did not load. Check the internet and reload the page.'}
+}
+const read=(src,size)=>faceapi.detectAllFaces(src,new faceapi.TinyFaceDetectorOptions({inputSize:size,scoreThreshold:.45})).withFaceLandmarks().withFaceDescriptors();
+const pack=d=>[...d].map(x=>Math.round(x*1e4)).join(','),cache=new Map();
+const unpack=s=>{if(!cache.has(s))cache.set(s,Float32Array.from(s.split(','),x=>x/1e4));return cache.get(s)};
+const LIMIT={r:.55,n:.48,s:.42};
+function who(d){
+  let id='x',best=9;for(const[k,p]of S.people)for(const f of p.faces||[]){const v=faceapi.euclideanDistance(d,unpack(f.d));if(v<best){best=v;id=k}}
+  return{id:best<LIMIT[cfg().strict]?id:'x',best};
+}
+
+/* ---------- Camera ---------- */
+let stream=null,facing=store.get('face','environment'),live=0,seen={},hits={},lock=null;
+async function startCam(){
+  wake();$('stat').className='';$('stat').textContent='Opening the camera.';
+  try{
+    stream?.getTracks().forEach(t=>t.stop());
+    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:{ideal:facing},width:{ideal:1280},height:{ideal:720}}});
+  }catch(e){
+    stream=null;closeCam();$('stat').className='err';
+    $('stat').textContent=e.name==='NotFoundError'?'No camera found on this device.':'The camera is blocked. Tap Start again and press Allow. If it stays blocked, allow the camera for this site in the browser settings.';return;
+  }
+  const v=$('cam');v.srcObject=stream;const f=stream.getVideoTracks()[0].getSettings().facingMode;v.classList.toggle('flip',f?f==='user':facing==='user'||!/Mobi|Android/i.test(navigator.userAgent));
+  try{await v.play()}catch{}
+  try{lock=await navigator.wakeLock?.request('screen')}catch{}
+  $('stage').classList.add('open');$('start').hidden=true;$('ctl').hidden=false;$('stat').textContent='Looking for a face.';
+  seen={};hits={};loop(++live);
+}
+function closeCam(){live++;stream?.getTracks().forEach(t=>t.stop());stream=null;lock?.release?.();lock=null;queue.length=0;synth?.cancel();
+  $('cam').srcObject=null;$('over').getContext('2d').clearRect(0,0,9999,9999);$('stage').classList.remove('open');$('start').hidden=false;$('ctl').hidden=true;$('stat').textContent='Tap Start, then point it at someone.'}
+async function loop(run){
+  const v=$('cam');
+  while(run===live){
+    if(v.readyState>1&&v.videoWidth&&!document.hidden)try{const r=await read(v,320);if(run!==live)return;react(r)}catch(e){console.error(e)}
+    await new Promise(r=>setTimeout(r,90));
+  }
+}
+function react(found){
+  const v=$('cam'),c=$('over'),W=c.clientWidth,H=c.clientHeight,k=devicePixelRatio||1,g=c.getContext('2d'),now=Date.now(),C=cfg();
+  c.width=W*k;c.height=H*k;g.scale(k,k);
+  const z=Math.max(W/v.videoWidth,H/v.videoHeight),ox=(W-v.videoWidth*z)/2,oy=(H-v.videoHeight*z)/2,flip=v.classList.contains('flip'),here={};
+  for(const f of found){
+    const b=f.detection.box;if(b.width<v.videoWidth*.05)continue;
+    const m=who(f.descriptor),name=S.people.get(m.id)?.name;here[m.id]=1;
+    const w=b.width*z,h=b.height*z,x=flip?W-(b.x*z+ox)-w:b.x*z+ox,y=b.y*z+oy;
+    g.lineWidth=4;g.strokeStyle=name?'#ff6fae':'#ffffff';g.beginPath();g.roundRect?.(x,y,w,h,16);g.stroke();
+    if(name){g.font='600 18px "Readex Pro",sans-serif';const t=g.measureText(name).width;g.fillStyle='#d81b72';g.fillRect(x,y+h+6,t+20,30);g.fillStyle='#fff';g.fillText(name,x+10,y+h+27)}
+  }
+  for(const id in hits)if(!here[id])hits[id]=Math.max(0,hits[id]-1);
+  for(const id in here){
+    hits[id]=(hits[id]||0)+1;
+    if(id==='x'&&(!C.strangers||Object.keys(here).length>1))continue;
+    if(hits[id]<(id==='x'?6:2)||now-(seen[id]||0)<C.again*1000)continue;
+    if(id==='x'&&Object.entries(seen).some(([k,t])=>k!=='x'&&now-t<8000))continue;
+    seen[id]=now;greet(id).then(ok=>{if(!ok&&id!=='x')$('stat').textContent='No line is set for this hour.'});
+  }
+  const names=Object.keys(here).map(i=>S.people.get(i)?.name).filter(Boolean);
+  $('stat').textContent=names.length?'I see '+names.join(' and ')+'.':found.length?'I see someone I do not know.':'Looking for a face.';
+}
+
+/* ---------- Pictures to faces ---------- */
+async function facesFrom(files,say){
+  const out=[],bad=[];
+  if(!ready){say(dead?'The face reader did not load. Reload the page.':'Wait, the face reader is still loading.');return null}
+  for(const[i,f]of files.entries()){
+    say('Reading picture '+(i+1)+' of '+files.length+'.');let bm;
+    try{bm=await createImageBitmap(f,{imageOrientation:'from-image'})}catch{bad.push(f.name+' will not open, use JPG or PNG');continue}
+    const s=Math.min(1,1000/Math.max(bm.width,bm.height)),c=el('canvas',{width:Math.round(bm.width*s),height:Math.round(bm.height*s)});c.getContext('2d').drawImage(bm,0,0,c.width,c.height);
+    const r=(await read(c,512)).sort((a,b)=>b.detection.box.area-a.detection.box.area)[0];
+    if(!r){bad.push('no face found in '+f.name);continue}
+    const b=r.detection.box,p=b.width*.35,t=el('canvas',{width:96,height:118}),sh=(b.width+2*p)*118/96;
+    t.getContext('2d').drawImage(c,b.x-p,b.y+b.height/2-sh*.55,b.width+2*p,sh,0,0,96,118);
+    out.push({d:pack(r.descriptor),t:t.toDataURL('image/jpeg',.72)});
+  }
+  return{out,bad};
+}
+let picks=[];
+const setPicks=f=>{picks=[...f].filter(x=>x.type.startsWith('image/')||!x.type).slice(0,10);$('picks').replaceChildren(...picks.map(x=>el('img',{src:URL.createObjectURL(x),alt:x.name})));if(picks.length)$('pmsg').textContent=picks.length+(picks.length>1?' pictures ready.':' picture ready. More pictures make it surer.')};
+$('pf').onchange=e=>setPicks(e.target.files);
+for(const t of['dragover','dragleave','drop'])$('add').addEventListener(t,e=>{e.preventDefault();$('add').classList.toggle('over',t==='dragover');if(t==='drop')setPicks(e.dataTransfer.files)});
+let ownSay=false;$('ps').oninput=()=>ownSay=!!$('ps').value;$('pn').oninput=()=>{if(!ownSay)$('ps').value=toArabic($('pn').value.trim())};
+$('add').onsubmit=async e=>{
+  e.preventDefault();const m=$('pmsg'),say=(t,bad)=>{m.textContent=t;m.className=bad?'err':'small'},name=$('pn').value.trim();
+  if(!name)return say('Type the name first.',1);if(!picks.length)return say('Choose at least one picture.',1);
+  $('pgo').disabled=true;
+  try{
+    const r=await facesFrom(picks,say);if(!r)return;
+    if(!r.out.length)return say('Not added: '+r.bad.join(', ')+'.',1);
+    const twin=who(unpack(r.out[0].d)),old=twin.best<.42&&S.people.get(twin.id);
+    if(await put('people',uid(),{name,say:$('ps').value.trim()||toArabic(name),faces:r.out,at:Date.now()})){
+      say(name+' is added with '+r.out.length+(r.out.length>1?' pictures':' picture')+(r.bad.length?'. Skipped: '+r.bad.join(', '):'')+(old?'. This face looks like '+old.name+', check it is not the same person':'')+'.');
+      $('add').reset();ownSay=false;picks=[];$('picks').replaceChildren();
+    }
+  }catch(x){console.error(x);say('Those pictures could not be read. Try others.',1)}
+  finally{$('pgo').disabled=false}
+};
+
+/* ---------- Drawing the manager ---------- */
+const twice=(b,fn)=>{const t=b.textContent;b.onclick=()=>{if(b.dataset.sure){fn();return}b.dataset.sure=1;b.textContent='Tap again to delete';setTimeout(()=>{delete b.dataset.sure;b.textContent=t},3500)};return b};
+const field=(label,input,cls='')=>el('label',{className:cls},label,input);
+const setv=(i,v)=>{if(document.activeElement!==i&&i.value!==v)i.value=v};
+function sync(box,map,make,fillIn,order){
+  const have=new Map([...box.children].map(c=>[c.dataset.id,c]));for(const[id,c]of have)if(!map.has(id))c.remove();
+  const ids=[...map.keys()].sort(order);
+  ids.forEach((id,i)=>{let c=have.get(id);if(!c){c=make(id);c.dataset.id=id;box.append(c)}fillIn(c,map.get(id));if(!box.contains(document.activeElement)&&box.children[i]!==c)box.insertBefore(c,box.children[i])});
+}
+function personCard(id){
+  const edit=o=>put('people',id,{...S.people.get(id),...o}),c=el('div',{className:'card'});
+  c.n=el('input',{maxLength:40,onchange(){const v=this.value.trim();if(v)edit({name:v,say:toArabic(v)});else render()}});
+  c.s=el('input',{maxLength:40,dir:'rtl',onchange(){edit({say:this.value.trim()})}});
+  c.i=el('img',{alt:''});c.m=el('span',{className:'small'});
+  const f=el('input',{type:'file',accept:'image/*',multiple:true,async onchange(){const r=await facesFrom([...this.files],t=>c.m.textContent=t);this.value='';if(!r)return;if(r.out.length)await edit({faces:[...S.people.get(id).faces,...r.out].slice(-12)});c.m.textContent=r.bad.length?'Skipped: '+r.bad.join(', '):S.people.get(id).faces.length+' pictures'}});
+  c.append(c.i,el('div',{className:'f'},field('Name',c.n),field('How the voice reads it',c.s)),el('div',{className:'row'},el('label',{className:'btn'},'Add pictures',f),twice(el('button',{textContent:'Delete'}),()=>{put('people',id,null);for(const k of S.clips.keys())if(k.includes('_'+id+'_'))put('clips',k,null)}),c.m));
+  return c;
+}
+function lineRow(id){
+  const edit=o=>put('lines',id,{...S.lines.get(id),...o}),c=el('div',{className:'ln'});
+  c.t=el('input',{maxLength:200,onchange(){edit({text:this.value.trim(),say:toArabic(this.value.trim())})}});
+  c.s=el('input',{maxLength:200,dir:'rtl',onchange(){edit({say:this.value.trim()})}});
+  c.a=el('input',{type:'time',onchange(){if(this.value)edit({from:this.value})}});c.b=el('input',{type:'time',onchange(){if(this.value)edit({to:this.value})}});
+  c.w=el('select',{onchange(){edit({who:this.value})}});c.o=el('input',{type:'checkbox',onchange(){edit({on:this.checked})}});
+  c.append(field('It says',c.t,'w'),field('The voice reads',c.s,'w'),field('From',c.a),field('Until',c.b),field('To who',c.w,'w'),
+    el('div',{className:'row'},el('button',{textContent:'Play',onclick(){const l=S.lines.get(id),pid=S.people.has(l.who)?l.who:l.who==='x'?'x':[...S.people.keys()][0];speak(words(l,S.people.get(pid)||(l.who==='x'?null:{name:'Ahmed'})).ar,S.clips.get(clipId(id,pid)))}}),el('label',{className:'chk'},c.o,'On'),twice(el('button',{textContent:'Delete'}),()=>{put('lines',id,null);for(const k of S.clips.keys())if(k.startsWith(id+'_'))put('clips',k,null)})));
+  return c;
+}
+$('addLine').onclick=()=>put('lines',uid(),{text:'3aslema {name}',say:'عسلامة {name}',from:'12:00',to:'18:00',who:'all',on:true});
+function drawClips(){
+  if(!$('real').open)return;const g=cfg().gender,rows=[];
+  for(const[lid,l]of S.lines)for(const pid of l.who==='x'?['x']:l.who==='all'?[...S.people.keys()]:S.people.has(l.who)?[l.who]:[]){
+    const w=words(l,S.people.get(pid)),k=clipId(lid,pid,g),c=S.clips.get(k);
+    const f=el('input',{type:'file',accept:'audio/*,.mp3,.wav,.m4a,.ogg',async onchange(){
+      const x=this.files[0];if(!x)return;if(x.size>180000)return toast('That file is too big. Keep it under 10 seconds, as MP3.');
+      const b=new Uint8Array(await x.arrayBuffer());let s='';for(const n of b)s+=String.fromCharCode(n);wake();
+      try{await ac.decodeAudioData(b.buffer.slice(0))}catch{return toast('That file is not a sound this browser can play. Use MP3.')}
+      put('clips',k,{b64:btoa(s),ar:w.ar})}});
+    rows.push(el('div',{className:'cl'},el('bdi',{lang:'ar',textContent:w.ar}),el('button',{textContent:'Copy',async onclick(){try{await navigator.clipboard.writeText(w.ar);this.textContent='Copied'}catch{toast('Select the words and copy them by hand.')}}}),el('label',{className:'btn'},c?'Replace file':'Add file',f),...(c?[el('button',{textContent:'Play',onclick(){speak(w.ar,c)}}),twice(el('button',{textContent:'Remove'}),()=>put('clips',k,null))]:[]),...(c&&c.ar!==w.ar?[el('span',{className:'err',textContent:'The words changed after this file.'})]:[])));
+  }
+  $('clips').replaceChildren(...(rows.length?rows:[el('p',{className:'small',textContent:'Add a person and a line first.'})]));
+}
+$('real').ontoggle=drawClips;
+let nowKey='';
+function drawNow(){
+  const d=new Date(),m=d.getHours()*60+d.getMinutes(),{p,l}=sample(),real=l.id!=='-',L=[...S.lines.values()].sort((a,b)=>mins(a.from)-mins(b.from));
+  $('nowSay').textContent=real?words(l,p).text:dbState==='wait'?'…':'Nothing. No line covers this hour.';$('nowPlay').hidden=!real;
+  const box=[];for(const x of L){const a=mins(x.from),b=mins(x.to),seg=(s,e)=>{const i=el('i');i.style.left=s/14.4+'%';i.style.width=(e-s)/14.4+'%';return i};box.push(el('div',{className:'lane'+(on(x,m)?' hit':'')},...(a<b?[seg(a,b)]:[seg(a,1440),seg(0,a===b?a:b)])))}
+  const n=el('b');n.style.left=m/14.4+'%';
+  $('day').replaceChildren(...box,n,...[0,6,12,18,24].map(h=>{const s=el('span',{textContent:String(h).padStart(2,'0')+':00'});s.style.left=h/.24+'%';return s}));
+}
+function drawVoices(){
+  const C=cfg();for(const b of all('[data-g] button'))b.setAttribute('aria-pressed',b.dataset.v===C.gender);
+  for(const p of all('[data-vinfo]'))p.textContent=voiceInfo();
+  const o=[el('option',{value:'auto',textContent:'Best one for me'}),...arab().sort((a,b)=>tn(b)-tn(a)).map(v=>el('option',{value:'d:'+v.voiceURI,textContent:v.name+(tn(v)?' (Tunisian)':'')}))];
+  if(document.activeElement!==$('vsel')){$('vsel').replaceChildren(...o);$('vsel').value=store.get('voice.'+C.gender,'auto');if($('vsel').selectedIndex<0)$('vsel').value='auto'}
+}
+function render(){
+  const C=cfg();
+  sync($('cards'),S.people,personCard,(c,p)=>{setv(c.n,p.name);setv(c.s,p.say||'');const t=p.faces?.[0]?.t;if(t?.startsWith('data:image/')&&c.i.src!==t)c.i.src=t;if(!c.m.textContent||/^\d/.test(c.m.textContent))c.m.textContent=(p.faces?.length||0)+(p.faces?.length===1?' picture':' pictures')},(a,b)=>(S.people.get(a).at||0)-(S.people.get(b).at||0));
+  const opts=[['all','Everyone I know'],['x','Strangers'],...[...S.people].map(([i,p])=>[i,'Only '+p.name])];
+  sync($('lines'),S.lines,lineRow,(c,l)=>{setv(c.t,l.text);setv(c.s,l.say||'');setv(c.a,l.from);setv(c.b,l.to);c.o.checked=l.on!==false;c.classList.toggle('off',l.on===false);
+    if(document.activeElement!==c.w){c.w.replaceChildren(...opts.map(([v,t])=>el('option',{value:v,textContent:t})));c.w.value=l.who;if(c.w.selectedIndex<0){c.w.prepend(el('option',{value:l.who,textContent:'Deleted person'}));c.w.value=l.who}}},(a,b)=>mins(S.lines.get(a).from)-mins(S.lines.get(b).from)||(a<b?-1:1));
+  setv($('again'),String(C.again));setv($('strict'),C.strict);$('strangers').checked=C.strangers;
+  drawNow();drawVoices();drawClips();
+}
+const setting=o=>put('settings','main',{...cfg(),...o});
+for(const b of all('[data-g] button'))b.onclick=()=>{setting({gender:b.dataset.v})};
+$('again').onchange=e=>setting({again:+e.target.value});$('strict').onchange=e=>setting({strict:e.target.value});$('strangers').onchange=e=>setting({strangers:e.target.checked});
+$('vsel').onchange=e=>{store.set('voice.'+cfg().gender,e.target.value);for(const p of all('[data-vinfo]'))p.textContent=voiceInfo();test()};
+$('rate').value=store.get('rate','.95');$('rate').onchange=e=>{store.set('rate',e.target.value);test()};
+$('try1').onclick=$('try2').onclick=$('nowPlay').onclick=test;
+$('start').onclick=startCam;$('stop').onclick=closeCam;$('flip').onclick=()=>{facing=facing==='user'?'environment':'user';store.set('face',facing);startCam()};
+
+/* ---------- Pages ---------- */
+function show(){
+  const h=location.hash.slice(1),v=h==='greeter'||h==='manager'?h:store.get('view',innerWidth>860?'manager':'greeter');store.set('view',v);
+  $('viewG').hidden=v!=='greeter';$('viewM').hidden=v!=='manager';for(const[i,n]of[['navG','greeter'],['navM','manager']])v===n?$(i).setAttribute('aria-current','page'):$(i).removeAttribute('aria-current');
+  if(v!=='greeter'&&stream)closeCam();
+}
+addEventListener('hashchange',()=>{if(!V)return;show();scrollTo(0,0)});
+
+/* ---------- The door ---------- */
+const stud=(x,y,r=4.6)=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="#0a1d42"/><circle cx="${(x-1.3).toFixed(1)}" cy="${(y-1.4).toFixed(1)}" r="${r*.32}" fill="#7fb4ff"/>`;
+let art='<rect x="14" y="14" width="202" height="572" rx="4" fill="none" stroke="#0f4796" stroke-width="3"/><rect x="34" y="330" width="162" height="236" rx="3" fill="#1757b3"/>';
+for(let y=30;y<590;y+=19)art+=stud(24,y)+stud(206,y);for(let x=43;x<200;x+=18)art+=stud(x,30)+stud(x,318)+stud(x,570);
+for(const r of[40,62,84])for(let a=0;a<360;a+=1080/r)art+=stud(115+r*Math.cos(a*Math.PI/180),190+r*Math.sin(a*Math.PI/180),r===62?3.4:4.6);
+for(let i=0;i<8;i++)for(const r of[12,25])art+=stud(115+r*Math.cos(i*Math.PI/4),190+r*Math.sin(i*Math.PI/4),3.4);
+for(let i=0;i<=8;i++){const t=i/8;art+=stud(50+t*65,440-t*85)+stud(180-t*65,440-t*85)+stud(50+t*65,458+t*85)+stud(180-t*65,458+t*85)}
+art+='<circle cx="190" cy="300" r="17" fill="none" stroke="#f2c14e" stroke-width="6"/><circle cx="190" cy="282" r="7" fill="#f2c14e"/>';
+for(const s of all('.leaf svg'))s.innerHTML=art;
+
+{const c=el('canvas',{width:180,height:180}),g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,180,180);g.fillStyle='#1a63c7';g.beginPath();g.arc(90,83,53,Math.PI,0);g.fill();g.fillRect(37,82,106,98);g.fillStyle='#0a1d42';g.fillRect(88,30,4,150);for(let y=74;y<175;y+=14)for(const x of[52,80,100,128]){g.beginPath();g.arc(x,y,3.4,0,7);g.fill()}$('ico').href=c.toDataURL()}
+/* ---------- Go ---------- */
+openDb();loadFaces();
+if(synth)synth.onvoiceschanged=drawVoices;setTimeout(drawVoices,1500);setInterval(()=>{const k=new Date().getMinutes();if(k!==nowKey){nowKey=k;drawNow()}},5000);
+}
+</script>
+</body>
+</html>
